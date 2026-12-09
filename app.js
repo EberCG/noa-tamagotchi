@@ -30,6 +30,7 @@ let happy = state.happy ?? 82;
 let food = state.food ?? 74;
 let energy = state.energy ?? 88;
 let sleeping = false;
+let celebrated = false;
 
 function save() {
   localStorage.setItem("noa-tama", JSON.stringify({ happy, food, energy }));
@@ -66,16 +67,48 @@ function tickClock() {
   $("clock-date").textContent = days[now.getDay()] + " " + now.getDate() + " " + months[now.getMonth()];
 }
 
-function noaPhotoUrl() {
-  const d = new Date();
-  const v = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  return "./assets/noa.jpg?v=" + v;
+// Videos animados del avatar: idle, working, waking, making, milestone
+const video = $("noa-video");
+let currentClip = "idle";
+
+function playClip(name, opts) {
+  opts = opts || {};
+  if (!video || myPhoto || sleeping) return;
+  currentClip = name;
+  video.loop = !!opts.loop;
+  video.src = "./assets/noa-" + name + ".mp4";
+  video.hidden = false;
+  $("noa-img").hidden = true;
+  video.play().catch(() => {});
+}
+
+if (video) {
+  video.addEventListener("ended", () => {
+    if (!video.loop && !sleeping && !myPhoto) playClip("idle", { loop: true });
+  });
 }
 
 function applyCustom() {
   const img = $("noa-img");
   if (!img) return;
-  img.src = myPhoto || noaPhotoUrl();
+  if (myPhoto) {
+    img.src = myPhoto;
+    img.hidden = false;
+    if (video) { video.pause(); video.hidden = true; }
+  } else {
+    img.hidden = true;
+    if (video) video.hidden = false;
+    playClip("idle", { loop: true });
+  }
+}
+
+function maybeCelebrate() {
+  if (happy >= 100 && !celebrated) {
+    celebrated = true;
+    playClip("milestone");
+  } else if (happy < 90) {
+    celebrated = false;
+  }
 }
 
 $("ghost-wrap").addEventListener("click", () => {
@@ -83,9 +116,10 @@ $("ghost-wrap").addEventListener("click", () => {
   const w = $("ghost-wrap");
   w.classList.remove("jump"); void w.offsetWidth; w.classList.add("jump");
   happy = clamp(happy + 3);
+  playClip("working");
   const list = phrases();
   say(list[Math.floor(Math.random() * list.length)]);
-  render(); save();
+  render(); save(); maybeCelebrate();
 });
 
 $("btn-feed").addEventListener("click", () => {
@@ -93,9 +127,10 @@ $("btn-feed").addEventListener("click", () => {
   const c = $("cookie");
   c.classList.remove("show"); void c.offsetWidth; c.classList.add("show");
   food = clamp(food + 18); happy = clamp(happy + 4);
+  playClip("making");
   say(myName ? "¡Ñam! Gracias, " + myName + "." : "¡Ñam! Gracias.");
   setTimeout(() => c.classList.remove("show"), 2000);
-  render(); save();
+  render(); save(); maybeCelebrate();
 });
 
 $("btn-play").addEventListener("click", () => {
@@ -103,9 +138,10 @@ $("btn-play").addEventListener("click", () => {
   const b = $("ball");
   b.classList.add("show");
   happy = clamp(happy + 12); energy = clamp(energy - 6);
+  playClip("making");
   say("¡Otra vez! ¡Otra vez!");
   setTimeout(() => b.classList.remove("show"), 3500);
-  render(); save();
+  render(); save(); maybeCelebrate();
 });
 
 function wake() {
@@ -113,6 +149,7 @@ function wake() {
   $("screen").classList.remove("sleeping");
   $("btn-sleep").textContent = "Dormir";
   energy = clamp(energy + 10);
+  playClip("waking");
   say("¡Ya desperté! ¿Qué hacemos?");
   render(); save();
 }
@@ -122,6 +159,7 @@ $("btn-sleep").addEventListener("click", () => {
   sleeping = true;
   $("screen").classList.add("sleeping");
   $("btn-sleep").textContent = "Despertar";
+  if (video) video.pause();
   say("Buenas noches...");
   render(); save();
 });

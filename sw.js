@@ -1,4 +1,4 @@
-const CACHE = "noa-tamagotchi-v3";
+const CACHE = "noa-tamagotchi-v4";
 const ASSETS = [
   "./",
   "./index.html",
@@ -7,6 +7,12 @@ const ASSETS = [
   "./manifest.webmanifest",
   "./assets/icon-192.png",
   "./assets/icon-512.png",
+  "./assets/noa.jpg",
+  "./assets/noa-idle.mp4",
+  "./assets/noa-working.mp4",
+  "./assets/noa-waking.mp4",
+  "./assets/noa-making.mp4",
+  "./assets/noa-milestone.mp4",
 ];
 
 self.addEventListener("install", (e) => {
@@ -23,8 +29,8 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("fetch", (e) => {
   const url = e.request.url;
-  // La foto de Noa cambia con el atuendo: siempre intentar la red primero
-  if (url.includes("noa.jpg")) {
+  // La foto y los videos de Noa cambian con el atuendo: siempre intentar la red primero
+  if (url.includes("noa-")) {
     e.respondWith(
       fetch(e.request)
         .then((res) => {
