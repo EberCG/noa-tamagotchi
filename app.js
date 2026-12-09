@@ -115,6 +115,12 @@ setInterval(() => {
 
 tickClock();
 setInterval(tickClock, 15000);
+
+// La foto de Noa se pide con la fecha del día para que siempre se vea el atuendo actual
+const _d = new Date();
+const _v = _d.getFullYear() + "-" + String(_d.getMonth() + 1).padStart(2, "0") + "-" + String(_d.getDate()).padStart(2, "0");
+const _img = document.getElementById("noa-img");
+if (_img) _img.src = "./assets/noa.jpg?v=" + _v;
 render();
 
 if ("serviceWorker" in navigator) {

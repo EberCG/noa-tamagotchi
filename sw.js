@@ -1,4 +1,4 @@
-const CACHE = "noa-tamagotchi-v1";
+const CACHE = "noa-tamagotchi-v2";
 const ASSETS = [
   "./",
   "./index.html",
@@ -22,6 +22,20 @@ self.addEventListener("activate", (e) => {
 });
 
 self.addEventListener("fetch", (e) => {
+  const url = e.request.url;
+  // La foto de Noa cambia con el atuendo: siempre intentar la red primero
+  if (url.includes("noa.jpg")) {
+    e.respondWith(
+      fetch(e.request)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(e.request, copy));
+          return res;
+        })
+        .catch(() => caches.match(e.request))
+    );
+    return;
+  }
   e.respondWith(
     caches.match(e.request).then((hit) => hit || fetch(e.request))
   );
