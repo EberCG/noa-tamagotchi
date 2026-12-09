@@ -1,17 +1,29 @@
 const $ = (id) => document.getElementById(id);
 
-const PHRASES = [
-  "¡Hola, Eber!",
-  "¿Jugamos un rato?",
-  "Tócame, no muerdo.",
-  "¿Ya viste el clima hoy?",
-  "Estoy feliz de verte.",
-  "¿Me das de comer?",
-  "Tengo sueño... o no.",
-  "¡Eres lo mejor!",
-  "¿Hablamos con Noa?",
-  "Me encanta esta pantallita.",
-];
+// Personalización por persona: nombre y foto se guardan solo en su celular
+const custom = JSON.parse(localStorage.getItem("noa-tama-custom") || "{}");
+let myName = custom.name || "";
+let myPhoto = custom.photo || "";
+let pendingPhoto = null;
+
+function greet() {
+  return myName ? "¡Hola, " + myName + "!" : "¡Hola!";
+}
+
+function phrases() {
+  return [
+    greet(),
+    "¿Jugamos un rato?",
+    "Tócame, no muerdo.",
+    "¿Ya viste el clima hoy?",
+    "Estoy feliz de verte.",
+    "¿Me das de comer?",
+    "Tengo sueño... o no.",
+    "¡Eres lo mejor!",
+    "¿Hablamos con Noa?",
+    "Me encanta esta pantallita.",
+  ];
+}
 
 const state = JSON.parse(localStorage.getItem("noa-tama") || "{}");
 let happy = state.happy ?? 82;
@@ -54,12 +66,25 @@ function tickClock() {
   $("clock-date").textContent = days[now.getDay()] + " " + now.getDate() + " " + months[now.getMonth()];
 }
 
+function noaPhotoUrl() {
+  const d = new Date();
+  const v = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  return "./assets/noa.jpg?v=" + v;
+}
+
+function applyCustom() {
+  const img = $("noa-img");
+  if (!img) return;
+  img.src = myPhoto || noaPhotoUrl();
+}
+
 $("ghost-wrap").addEventListener("click", () => {
   if (sleeping) { wake(); return; }
   const w = $("ghost-wrap");
   w.classList.remove("jump"); void w.offsetWidth; w.classList.add("jump");
   happy = clamp(happy + 3);
-  say(PHRASES[Math.floor(Math.random() * PHRASES.length)]);
+  const list = phrases();
+  say(list[Math.floor(Math.random() * list.length)]);
   render(); save();
 });
 
@@ -68,7 +93,7 @@ $("btn-feed").addEventListener("click", () => {
   const c = $("cookie");
   c.classList.remove("show"); void c.offsetWidth; c.classList.add("show");
   food = clamp(food + 18); happy = clamp(happy + 4);
-  say("¡Ñam! Gracias, Eber.");
+  say(myName ? "¡Ñam! Gracias, " + myName + "." : "¡Ñam! Gracias.");
   setTimeout(() => c.classList.remove("show"), 2000);
   render(); save();
 });
@@ -101,6 +126,51 @@ $("btn-sleep").addEventListener("click", () => {
   render(); save();
 });
 
+// Panel Personalizar
+function closeSheet() { $("sheet").hidden = true; }
+$("btn-customize").addEventListener("click", () => {
+  $("input-name").value = myName;
+  $("sheet").hidden = false;
+});
+$("btn-close-sheet").addEventListener("click", closeSheet);
+$("sheet").addEventListener("click", (e) => { if (e.target === $("sheet")) closeSheet(); });
+
+$("input-photo").addEventListener("change", (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const im = new Image();
+    im.onload = () => {
+      const side = Math.min(im.width, im.height);
+      const canvas = document.createElement("canvas");
+      canvas.width = 480; canvas.height = 480;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, 0, 0, 480, 480);
+      pendingPhoto = canvas.toDataURL("image/jpeg", 0.85);
+      say("Foto lista, dale Guardar.");
+    };
+    im.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+$("btn-save-custom").addEventListener("click", () => {
+  myName = $("input-name").value.trim();
+  if (pendingPhoto) myPhoto = pendingPhoto;
+  localStorage.setItem("noa-tama-custom", JSON.stringify({ name: myName, photo: myPhoto }));
+  applyCustom();
+  say(myName ? "¡Listo, " + myName + "! Ya soy tu Tamagotchi." : "¡Listo! Ya quedó.");
+  closeSheet();
+});
+
+$("btn-remove-photo").addEventListener("click", () => {
+  myPhoto = ""; pendingPhoto = null;
+  localStorage.setItem("noa-tama-custom", JSON.stringify({ name: myName, photo: "" }));
+  applyCustom();
+  say("Volví a ser yo.");
+});
+
 // Decaimiento suave con el tiempo
 setInterval(() => {
   if (sleeping) { energy = clamp(energy + 4); }
@@ -110,18 +180,17 @@ setInterval(() => {
 
 // Frases espontáneas
 setInterval(() => {
-  if (!sleeping && Math.random() < 0.6) say(PHRASES[Math.floor(Math.random() * PHRASES.length)]);
+  if (!sleeping && Math.random() < 0.6) {
+    const list = phrases();
+    say(list[Math.floor(Math.random() * list.length)]);
+  }
 }, 25000);
 
 tickClock();
 setInterval(tickClock, 15000);
-
-// La foto de Noa se pide con la fecha del día para que siempre se vea el atuendo actual
-const _d = new Date();
-const _v = _d.getFullYear() + "-" + String(_d.getMonth() + 1).padStart(2, "0") + "-" + String(_d.getDate()).padStart(2, "0");
-const _img = document.getElementById("noa-img");
-if (_img) _img.src = "./assets/noa.jpg?v=" + _v;
 render();
+applyCustom();
+say(greet());
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch(() => {});

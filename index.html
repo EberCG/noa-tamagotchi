@@ -22,7 +22,7 @@
       <div class="device-ear left"></div>
       <div class="device-ear right"></div>
       <div class="screen" id="screen">
-        <div class="bubble" id="bubble">¡Hola, Eber!</div>
+        <div class="bubble" id="bubble">¡Hola!</div>
         <div class="ghost-wrap" id="ghost-wrap" role="img" aria-label="Noa, tu Tamagotchi">
           <img class="noa-img" id="noa-img" src="./assets/noa.jpg" alt="Noa">
           <div class="zzz" id="zzz">Z z z</div>
@@ -47,6 +47,25 @@
         <button class="btn" id="btn-sleep" type="button">Dormir</button>
       </div>
       <p class="hint">Hablar abre tu chat con Noa. Lo demás es juego: tócala y reacciona.</p>
+      <button class="customize-link" id="btn-customize" type="button">Personalizar mi Tamagotchi</button>
+    </div>
+
+    <div class="sheet" id="sheet" hidden>
+      <div class="sheet-card">
+        <h2>Personalizar</h2>
+        <p>Pon tu nombre y tu foto para que el Tamagotchi sea tuyo. Todo se guarda solo en tu celular, no se sube a ningún lado.</p>
+        <label>Tu nombre
+          <input type="text" id="input-name" maxlength="20" placeholder="Ej. Eber">
+        </label>
+        <label>Tu foto
+          <input type="file" id="input-photo" accept="image/*">
+        </label>
+        <div class="sheet-actions">
+          <button class="btn" id="btn-save-custom" type="button">Guardar</button>
+          <button class="btn ghost-btn" id="btn-remove-photo" type="button">Quitar mi foto</button>
+          <button class="btn ghost-btn" id="btn-close-sheet" type="button">Cerrar</button>
+        </div>
+      </div>
     </div>
 
     <footer class="foot">

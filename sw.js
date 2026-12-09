@@ -1,4 +1,4 @@
-const CACHE = "noa-tamagotchi-v2";
+const CACHE = "noa-tamagotchi-v3";
 const ASSETS = [
   "./",
   "./index.html",
